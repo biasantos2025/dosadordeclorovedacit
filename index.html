@@ -1,0 +1,499 @@
+html_content = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Dosagem de Cloro - VEDACIT</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f111a;
+            color: #e2e8f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            background-color: #1a1f2c;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            margin-top: 10px;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #2d3748;
+            padding-bottom: 20px;
+            text-align: center;
+        }
+
+        .logo-vedacit {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #ffcc00;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 10px rgba(255, 204, 0, 0.3);
+            margin-bottom: 5px;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: #a0aec0;
+            font-weight: 400;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .panel {
+            background-color: #232a3b;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #2d3748;
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            color: #fff;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid #ffcc00;
+            padding-left: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group.highlight {
+            background: rgba(255, 204, 0, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px dashed rgba(255, 204, 0, 0.3);
+        }
+
+        label {
+            display: block;
+            font-size: 0.95rem;
+            color: #cbd5e0;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group.highlight label {
+            color: #ffcc00;
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            background-color: #0f111a;
+            border: 2px solid #4a5568;
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #fff;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #ffcc00;
+            box-shadow: 0 0 8px rgba(255, 204, 0, 0.2);
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #1e3a2f 0%, #0f2d20 100%);
+            border: 2px solid #276749;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: #68d391;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(72, 187, 120, 0.3);
+        }
+
+        /* Tanque e Dosadora Visualização */
+        .visualization-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            height: 380px;
+            background: #121620;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #2d3748;
+        }
+
+        .doser-pump {
+            width: 70px;
+            height: 45px;
+            background-color: #4a5568;
+            border-radius: 4px;
+            position: absolute;
+            top: 40px;
+            z-index: 10;
+            border: 2px solid #718096;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .doser-pump::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            width: 10px;
+            height: 12px;
+            background-color: #718096;
+            border-radius: 2px;
+        }
+
+        .doser-led {
+            width: 10px;
+            height: 10px;
+            background-color: #e53e3e;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+
+        .doser-led.active {
+            background-color: #38a169;
+            box-shadow: 0 0 8px #38a169;
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        .drop {
+            width: 6px;
+            height: 12px;
+            background-color: #3182ce;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            top: 95px;
+            opacity: 0;
+            transform: scale(0);
+        }
+
+        .drop.dripping {
+            animation: fall 1.2s infinite linear;
+        }
+
+        @keyframes fall {
+            0% { top: 95px; opacity: 0; transform: scale(0.5); }
+            20% { opacity: 1; transform: scale(1); }
+            80% { opacity: 1; }
+            100% { top: 220px; opacity: 0; transform: scale(0.8); }
+        }
+
+        .tank-wrapper {
+            position: absolute;
+            bottom: 30px;
+            width: 180px;
+            height: 180px;
+            border: 4px solid #718096;
+            border-top: none;
+            border-radius: 0 0 16px 16px;
+            background-color: rgba(255,255,255,0.02);
+            overflow: hidden;
+        }
+
+        .water-layer {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 65%;
+            background: linear-gradient(180deg, rgba(49, 130, 206, 0.6) 0%, rgba(43, 108, 176, 0.8) 100%);
+            transition: height 0.5s ease;
+        }
+
+        .water-wave {
+            position: absolute;
+            top: -5px;
+            left: 0;
+            width: 200%;
+            height: 10px;
+            background: rgba(49, 130, 206, 0.4);
+            border-radius: 40%;
+            animation: wave 4s infinite linear;
+        }
+
+        @keyframes wave {
+            from { transform: translateX(0) rotate(0deg); }
+            to { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        .btn-simulate {
+            width: 100%;
+            background-color: #ffcc00;
+            color: #0f111a;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-simulate:hover {
+            background-color: #ffe066;
+            box-shadow: 0 4px 15px rgba(255, 204, 0, 0.3);
+        }
+
+        .btn-simulate:active {
+            transform: scale(0.98);
+        }
+
+        /* Gráfico União Curva de Calibração */
+        .chart-panel {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            width: 100%;
+            background-color: #121620;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2d3748;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #a0aec0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .legend-line {
+            width: 20px;
+            height: 2px;
+            border-top: 2px dashed #ffcc00;
+        }
+
+        svg .axis { stroke: #4a5568; stroke-width: 2; }
+        svg .grid-line { stroke: #2d3748; stroke-width: 1; stroke-dasharray: 4; }
+        svg .point { fill: #3182ce; stroke: #fff; stroke-width: 1.5; cursor: pointer; transition: r 0.2s; }
+        svg .point:hover { r: 7; fill: #ffcc00; }
+        svg .trendline { stroke: #ffcc00; stroke-width: 2; stroke-dasharray: 4; }
+        svg text { fill: #a0aec0; font-size: 11px; }
+        svg .title-text { fill: #fff; font-size: 14px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo-vedacit">VEDACIT</div>
+        <h1>Simulador de Dosagem de Cloro</h1>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="panel">
+            <div class="panel-title">Parâmetros Operacionais</div>
+            
+            <div class="form-group highlight">
+                <label for="tankVolume">Informe o volume de água do tanque (L):</label>
+                <input type="number" id="tankVolume" value="1000" min="1" step="100" oninput="updateCalculation()">
+            </div>
+
+            <div class="form-group">
+                <label for="chlorineConc">Concentração do Hipoclorito de Sódio (%):</label>
+                <input type="number" id="chlorineConc" value="1.0" min="0.01" max="20.0" step="0.1" oninput="updateCalculation()">
+            </div>
+
+            <div class="result-box">
+                <div class="result-label">Volume Necessário de Hipoclorito</div>
+                <div class="result-value" id="finalResult">1000 mL</div>
+            </div>
+
+            <button class="btn-simulate" onclick="triggerDosing()">Simular Dosagem</button>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">Visualização do Sistema de Dosagem</div>
+            <div class="visualization-container">
+                <div class="doser-pump">
+                    <div class="doser-led" id="pumpLed"></div>
+                </div>
+                <div class="drop" id="chemicalDrop"></div>
+                <div class="tank-wrapper">
+                    <div class="water-layer" id="waterLayer">
+                        <div class="water-wave"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel chart-panel">
+            <div class="panel-title">Curva de Calibração de Referência (Cloro Medido vs. Concentração)</div>
+            <div class="chart-container">
+                <svg viewBox="0 0 600 320" width="100%" height="100%">
+                    <line x1="60" y1="50" x2="560" y2="50" class="grid-line" />
+                    <line x1="60" y1="90" x2="560" y2="90" class="grid-line" />
+                    <line x1="60" y1="130" x2="560" y2="130" class="grid-line" />
+                    <line x1="60" y1="170" x2="560" y2="170" class="grid-line" />
+                    <line x1="60" y1="210" x2="560" y2="210" class="grid-line" />
+                    <line x1="60" y1="250" x2="560" y2="250" class="grid-line" />
+
+                    <line x1="60" y1="250" x2="560" y2="250" class="axis" /> <line x1="60" y1="40" x2="60" y2="250" class="axis" />   <text x="15" y="35" fill="#fff" font-weight="600">Concentração solução hipoclorito (%)</text>
+                    <text x="10" y="54">0,1400%</text>
+                    <text x="10" y="94">0,1200%</text>
+                    <text x="10" y="134">0,1000%</text>
+                    <text x="10" y="174">0,0800%</text>
+                    <text x="10" y="214">0,0600%</text>
+                    <text x="10" y="254">0,0400%</text>
+                    <text x="10" y="294">0,0200%</text>
+
+                    <line x1="140" y1="240" x2="500" y2="70" class="trendline" />
+
+                    <circle cx="140" y="240" r="5" class="point" />
+                    <circle cx="195" y="200" r="5" class="point" />
+                    <circle cx="310" y="160" r="5" class="point" />
+                    <circle cx="390" y="120" r="5" class="point" />
+                    <circle cx="475" y="80" r="5" class="point" />
+
+                    <text x="260" y="290" fill="#fff" font-weight="600">Hipoclorito 12% (ppm medido)</text>
+                    <text x="60" y="268">0</text>
+                    <text x="130" y="268">0,5</text>
+                    <text x="200" y="268">1</text>
+                    <text x="270" y="268">1,5</text>
+                    <text x="340" y="268">2</text>
+                    <text x="410" y="268">2,5</text>
+                    <text x="480" y="268">3</text>
+                    <text x="550" y="268">3,5</text>
+
+                    <rect x="360" y="45" width="180" height="45" fill="#1a1f2c" rx="4" stroke="#4a5568" />
+                    <text x="370" y="62" fill="#ffcc00" font-weight="600">y = 0,0004x + 2E-05</text>
+                    <text x="370" y="80" fill="#cbd5e0">R² = 0,9919</text>
+                </svg>
+                <div class="chart-legend">
+                    <div class="legend-item"><span class="legend-dot" style="background-color: #3182ce;"></span> Pontos Reais Medidos</div>
+                    <div class="legend-item"><span class="legend-line"></span> Reta de Regressão Linear (Referência)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isDosing = false;
+
+    function updateCalculation() {
+        const conc = parseFloat(document.getElementById('chlorineConc').value) || 1;
+        const volumeTanque = parseFloat(document.getElementById('tankVolume').value) || 0;
+
+        // Fator real validado experimentalmente:
+        // 1 Litro de solução 1% atende a 1000 Litros de água para atingir 2.45 ppm lidos.
+        // Fórmula balanceada: VolNecessario (L) = (1 / Concentração) * (VolTanque / 1000)
+        let volLitros = (1 / conc) * (volumeTanque / 1000);
+        
+        let resultDisplay = "";
+        if (volLitros < 1) {
+            resultDisplay = (volLitros * 1000).toFixed(0) + " mL";
+        } else {
+            resultDisplay = volLitros.toFixed(2) + " Litros";
+        }
+
+        document.getElementById('finalResult').innerText = resultDisplay;
+
+        // Ajusta visualmente o preenchimento do tanque baseado no volume inserido
+        // Limitando o teto visual para não estourar a div
+        let percentage = Math.min(Math.max((volumeTanque / 2000) * 100, 15), 95);
+        document.getElementById('waterLayer').style.height = percentage + '%';
+    }
+
+    function triggerDosing() {
+        if (isDosing) return;
+        
+        isDosing = true;
+        const led = document.getElementById('pumpLed');
+        const drop = document.getElementById('chemicalDrop');
+        
+        led.classList.add('active');
+        drop.classList.add('dripping');
+
+        // Mantém o efeito de gotejamento por 4 segundos simulando a operação
+        setTimeout(() => {
+            led.classList.remove('active');
+            drop.classList.remove('dripping');
+            isDosing = false;
+        }, 4000);
+    }
+
+    // Inicializa o cálculo na primeira carga da página
+    window.onload = updateCalculation;
+</script>
+
+</body>
+</html>
+"""
+
+with open("simulador_dosagem_cloro.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("HTML generated successfully.")
